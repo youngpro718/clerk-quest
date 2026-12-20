@@ -22,7 +22,7 @@ function hearingBoxHTML(c, st){
 let hearing = null;
 function startHearing(id){
   const c = byId(id), st = c && S.cards[id];
-  if (!hearingOpen(st) || hearingAdjourned(st)) return;
+  if (hearing || !hearingOpen(st) || hearingAdjourned(st)) return;
   const used = new Set(), qs = [];
   for (let i = 0; i < HEARING_QUESTIONS; i++) qs.push(nextQuestion(c, st.level, used));
   hearing = { id, qs, i:0 };
@@ -32,11 +32,18 @@ function startHearing(id){
   document.body.appendChild(ov); lockScroll();
   paintHearing();
 }
+function hearingRows(q, show=false){
+  if (!q.rows) return '';
+  return `<div class="hr-rows">${q.rows.map(([a,b],i)=>{
+    const [x,y]=show && a!==b ? markDiff(a,b) : [esc(a),esc(b)];
+    return `<div><span>${i+1}</span><span>${x}</span><span>${y}</span></div>`;
+  }).join('')}</div>`;
+}
 function paintHearing(){
   const ov = document.querySelector('.hearing'); if (!ov || !hearing) return;
   const q = hearing.qs[hearing.i];
   ov.querySelector('.hr-count').textContent = `${hearing.i + 1} of ${hearing.qs.length}`;
-  const rows = q.rows ? `<div class="hr-rows">${q.rows.map((r, i) => `<div><span>${i + 1}</span><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}</div>` : '';
+  const rows = hearingRows(q);
   ov.querySelector('.hr-body').innerHTML = `<div class="hr-dots">${hearing.qs.map((_, i) => `<i class="${i < hearing.i ? 'ok' : i === hearing.i ? 'cur' : ''}"></i>`).join('')}</div>
     <div class="hr-q"><p>${esc(q.q)}</p>${rows}</div>
     <div class="hr-opts">${q.opts.map((o, i) => `<button data-act="hearing-ans" data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
@@ -45,9 +52,20 @@ function answerHearing(i){
   const ov = document.querySelector('.hearing'); if (!ov || !hearing || hearing.locked) return;
   const q = hearing.qs[hearing.i], choice = q.opts[i], ok = choice === q.a;
   hearing.locked = true;
+  // Record the verdict now. A fast close cannot erase a miss or lose a Gold Seal.
+  if (!ok || hearing.i+1===hearing.qs.length) {
+    const st=S.cards[hearing.id];
+    if (ok) { st.vers=[...new Set([].concat(st.vers || [],'gold'))]; st.hearing=null; }
+    else st.hearing=todayKey();
+    save(); refresh();
+  }
   ov.querySelectorAll('.hr-opts button').forEach((b, j) => { b.disabled = true; if (q.opts[j] === q.a) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
   nativeFeedback(ok ? 'correct' : 'wrong');
-  setTimeout(() => {
+  // An old timer must never advance a new hearing.
+  const round = hearing;
+  round.timer = setTimeout(() => {
+    if (hearing !== round || !ov.isConnected) return;
+    round.timer = null;
     hearing.locked = false;
     if (!ok) return hearingVerdict(false, q);
     hearing.i++;
@@ -56,21 +74,23 @@ function answerHearing(i){
 }
 function hearingVerdict(passed, missed){
   const ov = document.querySelector('.hearing'), c = byId(hearing.id), st = S.cards[hearing.id];
-  if (passed) { st.vers = [].concat(st.vers || [], 'gold'); st.hearing = null; }
-  else st.hearing = todayKey();
-  save(); refresh();
+  hearing.locked = true;
   ov.querySelector('.hr-count').textContent = '';
   ov.querySelector('.hr-body').innerHTML = passed
     ? `<div class="hr-verdict"><div class="hr-card">${cardEl(c, st)}<img class="hr-stamp sealed" src="art/stamp_sealed.webp" alt="Sealed"></div>
         <h2>Gold Seal!</h2><p>You answered all ${hearing.qs.length} without a miss. ${esc(c.name)} now carries the Gold Seal.</p>
         <button class="btn-big gold" data-act="hearing-close">CLOSE THE HEARING</button></div>`
     : `<div class="hr-verdict"><img class="hr-stamp adjourned" src="art/stamp_adjourned.webp" alt="Adjourned, try again tomorrow">
-        <p class="hr-miss"><b>The answer was:</b> ${esc(missed.a)}</p>${missed.w ? `<p>${esc(missed.w)}</p>` : ''}
+        <p class="hr-miss"><b>The answer was:</b> ${esc(missed.a)}</p>${hearingRows(missed,true)}${missed.raw ? missed.w : missed.w ? `<p>${esc(missed.w)}</p>` : ''}
         <p>Study the card and come back tomorrow. You need all ${hearing.qs.length} right.</p>
         <button class="btn-big gold" data-act="hearing-close">BACK TO THE CARD</button></div>`;
   if (passed) { softFlash(); nativeFeedback('levelup'); confetti(ov); goldBurst(ov.querySelector('.hr-card')); }
 }
 function closeHearing(){
+  if (hearing && hearing.timer != null) {
+    clearTimeout(hearing.timer);
+    hearing.timer = null;
+  }
   document.querySelector('.hearing')?.remove(); hearing = null; unlockScroll();
 }
 
@@ -103,7 +123,7 @@ const HEARING_CSS = `
 .hr-dots i.ok{background:var(--mustard)}.hr-dots i.cur{box-shadow:0 0 0 3px rgba(227,178,60,.35)}
 .hr-q{padding:16px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.4)}
 .hr-q p{margin:0;font-size:21px;line-height:1.25}
-.hr-rows{margin-top:10px;font:14px var(--ui)}.hr-rows div{display:grid;grid-template-columns:22px 1fr 1fr;gap:6px;padding:3px 0;border-top:1px solid rgba(0,0,0,.15)}
+.hr-verdict .cols span{display:block}.hr-rows{margin-top:10px;font:15px/1.2 "Courier Prime",monospace;overflow-wrap:anywhere}.hr-rows div{display:grid;grid-template-columns:22px 1fr 1fr;gap:6px;padding:3px 0;border-top:1px solid rgba(0,0,0,.15)}
 .hr-opts{display:grid;gap:10px}
 .hr-opts button{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff7e0;color:var(--ink);text-align:left;font-size:19px;line-height:1.2}
 .hr-opts button b{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--paper);font:400 18px "Bangers"}

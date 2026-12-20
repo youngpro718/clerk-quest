@@ -33,6 +33,11 @@
       (Array.isArray(state.notebook.pages) && state.notebook.pages.length)
     )) ||
     (Array.isArray(state.binders) && state.binders.length) ||
+    ['quill','tower','mirror','vault'].some(id=>state.archives?.[id]?.run || Number.isInteger(state.archives?.[id]?.best)) ||
+    (state.shifts && state.shifts.v === 1 && (
+      (Array.isArray(state.shifts.best) && state.shifts.best.some(x => Number.isInteger(x))) ||
+      (Array.isArray(state.shifts.runs) && state.shifts.runs.some(Boolean))
+    )) ||
     (Array.isArray(state.dockets) && state.dockets.length)
   ));
   // How much a save has done, to pick the bigger one when a guest signs in to an account that already has progress
@@ -62,6 +67,30 @@
     }
     if (Array.isArray(lose.binders)) out.binders = byId(Array.isArray(out.binders) ? out.binders : [], lose.binders);
     if (Array.isArray(lose.dockets)) out.dockets = byId(Array.isArray(out.dockets) ? out.dockets : [], lose.dockets);
+    // A clean file is never lost in a sign-in merge. Retain the active copy's
+    // draft if both devices have started the same station.
+    if (lose.shifts && lose.shifts.v === 1 && (!out.shifts || out.shifts.v === 1)) {
+      const a = out.shifts || {}, b = lose.shifts;
+      const scores = x => Number.isInteger(x) && x >= 0 && x <= 3 ? x : -1;
+      const best = [], runs = [];
+      for (let i=0; i<4; i++) {
+        const left = scores(a.best?.[i]), right = scores(b.best?.[i]), high = Math.max(left, right);
+        best.push(high < 0 ? null : high);
+        runs.push(a.runs?.[i] || (left < 0 && b.runs?.[i]) || null);
+      }
+      out.shifts = { v:1, best, runs };
+    }
+    // Keep the newer draft or completion per room, and the highest earned score.
+    for (const id of ['quill','tower','mirror','vault']) {
+      const x=out.archives?.[id], y=lose.archives?.[id];
+      if (!y || typeof y!=='object') continue;
+      if (!out.archives || typeof out.archives!=='object') out.archives={};
+      const latest=x && (x.at||0)>=(y.at||0)?x:y;
+      const scores=[x?.best,y.best].filter(n=>Number.isInteger(n)&&n>=0&&n<=(id==='vault'?9:6));
+      const earned=x?.best!=null?x:y;
+      out.archives[id]={...latest,best:scores.length?Math.max(...scores):null};
+      if(scores.length && latest.best==null) Object.assign(out.archives[id],{due:earned.due,level:earned.level});
+    }
     // Readiness evidence: per card, keep whichever copy answered it most recently
     if (lose.recall && typeof lose.recall === 'object') {
       out.recall = out.recall && typeof out.recall === 'object' ? out.recall : {};

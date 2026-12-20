@@ -167,10 +167,8 @@ function lessonResults(){
   view = { name:'results' };
   app.innerHTML = `
     <div class="results lesson">
-      <h1>${pass ? 'LESSON PASSED' : 'NOT QUITE YET'}</h1>
-      ${pass ? `<img class="bd-passed" src="${artSrc('stamp_passed')}" alt="Passed">` : ''}
-      <div class="score">${pct}%</div>
-      <div class="sub">${correct} of ${total} right · ${BINDER.passPct}% passes</div>
+      ${roundSummary(pass ? 'Lesson passed' : 'Lesson complete')}
+      <div class="sub">${pct}% · ${BINDER.passPct}% to pass</div>
       <div class="rchips"><span class="chip">+${sess.xp} XP</span>${(sess.coins || 0) + coins ? `<span class="chip coin">+${(sess.coins || 0) + coins} ${COIN}</span>` : ''}
         ${pass ? `<span class="chip" style="background:#bfe8c4">${ICO('mastered')} ${first ? 'FIRST PASS +' + BINDER.firstPass : 'PASSED AGAIN +' + BINDER.repeatPass}</span>` : ''}
         ${sess.packGiven ? `<span class="chip">${ICO('pack')} +1 DAILY PACK</span>` : ''}</div>
