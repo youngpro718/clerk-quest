@@ -1167,6 +1167,15 @@ html.cq-reduce-motion .ans.wrong.fx::after{animation:none}
 .flip:not(.flipped) .face.back, .flip.flipped .face.front{opacity:0}
 .face > .card, .pk-face > *{-webkit-transform:translateZ(0);transform:translateZ(0)}
 .below{width:var(--qw);margin:16px auto 0;min-height:64px}
+.round-next{display:flex;gap:7px;align-items:stretch}
+.round-next .btn-big{flex:1;font-size:clamp(16px,5vw,21px);margin:0;line-height:1.1}
+.read-feedback{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #e3b23c;border-radius:13px;background:#322919;color:#ffe8ae;font:18px "Patrick Hand";padding:5px 12px;min-height:46px}
+.read-feedback .ico{width:20px;height:20px}
+.sheet .feedback-full{font:21px/1.25 "Patrick Hand";padding:15px;border-radius:12px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere}
+.feedback-full p{margin:4px 0 10px}.feedback-full .ex-acts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.feedback-full .ex-acts button{min-height:44px;border:1px solid;border-radius:8px;background:#fbd26e;padding:5px 10px;font:18px "Patrick Hand";color:var(--ink)}
+.feedback-full .cite{font-size:16px}.feedback-full img{max-width:120px}.feedback-full .cols{display:grid;gap:4px}.feedback-full .cols span{white-space:normal}
+@media(max-width:355px){.read-feedback .ico{display:none}.read-feedback{padding:4px 9px}}
 .tans{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
 .tans button{min-height:60px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);font-family:"Luckiest Guy";font-size:28px;box-shadow:0 5px 0 var(--ink)}
 .tans button:active:not([disabled]){transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
@@ -1693,7 +1702,7 @@ html.cq-reduce-motion .cq-brand-start .cq-brand-mark{animation:none}
 <div class="flash" id="flash"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
-<script src="cloud-sync.js?v=280b2aa4"></script>
+<script src="cloud-sync.js?v=e95da2e7"></script>
 <script src="study.js?v=e1e0944a"></script>
 <script src="economy.js?v=7f47f916"></script>
 <script src="store.js?v=31d69fc8"></script>
@@ -1703,7 +1712,7 @@ html.cq-reduce-motion .cq-brand-start .cq-brand-mark{animation:none}
 <script src="card-typography.js?v=53a87104"></script>
 <script src="card-title-art.js?v=e1304f60"></script>
 <script src="card-caption-art.js?v=54f165ad"></script>
-<script src="binder.js?v=0fb39163"></script>
+<script src="binder.js?v=b97f92f8"></script>
 <script src="onboarding.js?v=6f2fa301"></script>
 <script src="account.js?v=8815fcd1"></script>
 <script src="admin.js?v=0348f8de"></script>
@@ -1711,7 +1720,7 @@ html.cq-reduce-motion .cq-brand-start .cq-brand-mark{animation:none}
 <script src="evolve.js?v=7019cd0e"></script>
 <script src="stickers.js?v=470cc194"></script>
 <script src="dockets.js?v=581f669f"></script>
-<script src="hearing.js?v=e4da21bf"></script>
+<script src="hearing.js?v=da5c778f"></script>
 <script src="card-fx.js?v=050b362a"></script>
 <script src="holo-gl.js?v=de7962f8"></script>
 <script src="face-map.js?v=d1261e54"></script>
@@ -1724,10 +1733,15 @@ html.cq-reduce-motion .cq-brand-start .cq-brand-mark{animation:none}
 <script src="otherlaws-cards.js?v=c5e9cf43"></script>
 <script src="weakness.js?v=f19e3e69"></script>
 <script src="weak-ui.js?v=27817c76"></script>
+<script src="case-review.js?v=6a90d51b"></script>
+<script src="shift-engine.js?v=b9378d99"></script>
+<script src="courtroom.js?v=c88af9a3"></script>
+<script src="archive-engine.js?v=0f60a848"></script>
+<script src="archives.js?v=5e1796ae"></script>
 <script src="pattern-lessons.js?v=bd455b9f"></script>
 <script src="pattern-lessons-ui.js?v=3ace01b8"></script>
 <script src="exam-scope.js?v=f0ee6d62"></script>
-<script src="today.js?v=856e150a"></script>
+<script src="today.js?v=784f1bd4"></script>
 <script src="exam.js?v=58922473"></script>
 <script src="exam-questions.js?v=37d27577"></script>
 <script src="plain-test.js?v=467c1051"></script>
@@ -4001,6 +4015,7 @@ const SCREENS = {
         ${typeof planBannerHTML === 'function' ? planBannerHTML() : ''}
         ${typeof todayHTML === 'function' ? todayHTML() : ''}
         ${typeof rewardsStripHTML === 'function' ? rewardsStripHTML() : ''}
+        ${typeof Archives === 'object' ? Archives.banner(true) : ''}
         ${typeof cloudUser === 'function' && !cloudUser() ? `<button class="home-save-top" data-act="cloud-signin" data-tab="signin"><span><b>Save your progress</b><small>Free account · keep your cards on every device</small></span><span class="hs-go">Sign in ${chev}</span></button>` : ''}
         ${typeof weakSpotsHTML === 'function' ? weakSpotsHTML() : ''}
         ${typeof questRowHTML === 'function' ? questRowHTML() : ''}
@@ -4016,7 +4031,7 @@ const SCREENS = {
       const cold = mine.filter(c => isCold(S.cards[c.id]));
       const almost = mine.filter(c => { const st = S.cards[c.id]; return !st.mastered && Math.ceil((NEED[st.level-1] - st.xp) / REWARD[st.level-1]) <= 2; });
       const upNext = mine.filter(c => !S.cards[c.id].mastered && !isCold(S.cards[c.id])).sort((a, b) => cardProgress(b) - cardProgress(a)).slice(0, 5);
-      body += `${typeof examTrackInfo === 'function' ? `<div class="xt-row"><span>Studying for <b>${esc(examTrackInfo().short)}</b></span><button data-act="push" data-s="examtrack">Change</button></div>` : ''}${typeof examRowHTML === 'function' ? examRowHTML() : ''}<button class="quick" data-act="quick">${PLAY_ICON} Quick Round<small>A random card from your collection</small></button>
+      body += `${typeof examTrackInfo === 'function' ? `<div class="xt-row"><span>Studying for <b>${esc(examTrackInfo().short)}</b></span><button data-act="push" data-s="examtrack">Change</button></div>` : ''}${typeof Archives === 'object' ? Archives.banner() : ''}${typeof Courtroom === 'object' ? Courtroom.banner() : ''}${typeof examRowHTML === 'function' ? examRowHTML() : ''}<button class="quick" data-act="quick">${PLAY_ICON} Quick Round<small>A random card from your collection</small></button>
         ${typeof docketPracticeHTML === 'function' ? docketPracticeHTML() : ''}
         ${cold.length ? `<div class="sec-h"><span>${ICO('thermo_snow')} Cold Cases</span></div><div class="list">${cold.map(c => cardRow(c, `data-act="study" data-id="${c.id}"`)).join('')}</div>` : ''}
         ${almost.length ? `<div class="sec-h"><span>${ICO('almost')} Almost Leveled Up</span></div><div class="carousel">${almost.map(c => miniCard(c)).join('')}</div>` : ''}
@@ -4046,6 +4061,7 @@ const SCREENS = {
       body: seg('tab', tab, [['cards', 'Cards'], ['binders', 'Binders'], ['stickers', 'Stickers'], ['store', 'Store']]) + (tab === 'binders' ? bindersTabHTML() : tab === 'stickers' ? stickerBookHTML() : tab === 'store' ? storeHTML() : `
         <div class="collection-cards"><div class="sec-h"><span>Your Cards</span><button data-act="push" data-s="cards" data-g="all">See All</button></div>
           <div class="carousel">${mine.slice(0, 10).map(c => miniCard(c)).join('')}</div></div>
+        ${typeof Archives === 'object' ? Archives.collection() : ''}
         <div class="summary">${ring(ownedN / CARDS.length, Math.round(ownedN / CARDS.length * 100) + '%', 72)}
           <span><b>${ownedN} of ${CARDS.length} collected</b><small>${mastered} mastered</small></span>
           <button class="pill" data-act="push" data-s="stats">Statistics ${chev}</button></div>
@@ -4282,7 +4298,7 @@ function renderTabbar(){
 const nav = { tab:'home', stacks:{} };
 TABS.forEach(([id]) => nav.stacks[id] = [{s:id, p:{}}]);
 const topEntry = () => { const st = nav.stacks[nav.tab]; return st[st.length - 1]; };
-Object.assign(SCREENS, STUDY_SCREENS, STORE_SCREENS, BINDER_SCREENS, ACCOUNT_SCREENS, ADMIN_SCREENS, STICKER_SCREENS, DOCKET_SCREENS, typeof EXAM_SCREENS === 'object' ? EXAM_SCREENS : {}, typeof EXAM_TRACK_SCREENS === 'object' ? EXAM_TRACK_SCREENS : {}, typeof PLAN_SCREENS === 'object' ? PLAN_SCREENS : {});
+Object.assign(SCREENS, typeof Archives === "object" ? Archives.screens : {}, typeof Courtroom === "object" ? Courtroom.screens : {}, STUDY_SCREENS, STORE_SCREENS, BINDER_SCREENS, ACCOUNT_SCREENS, ADMIN_SCREENS, STICKER_SCREENS, DOCKET_SCREENS, typeof EXAM_SCREENS === 'object' ? EXAM_SCREENS : {}, typeof EXAM_TRACK_SCREENS === 'object' ? EXAM_TRACK_SCREENS : {}, typeof PLAN_SCREENS === 'object' ? PLAN_SCREENS : {});
 function currentScreenEl(){ return document.querySelector('#screens .screen.current'); }
 function saveScroll(){ const el = currentScreenEl(); if (el && el._entry) el._entry.scroll = el.querySelector('.scr').scrollTop; }
 function buildScreen(entry, depth = nav.stacks[nav.tab].length - 1){
@@ -4450,14 +4466,13 @@ function paintStudy(anim){
       <span>${disp.mastered ? 'XP maxed' : `${disp.xp} / ${need} XP`}</span></div>
     <div class="t nxr" style="${PB(606,1446,950,1670)}">${lock}</div>
     ${ans ? `${series === 7 ? s7StampHTML(ans.ok ? 'sustained' : 'overruled', ans.ok ? 'Sustained' : 'Overruled', `big ${q.type === 'table' ? 'top' : ''}`) : `<img class="stampimg big ${q.type === 'table' ? 'top' : ''}" src="art/stamp_${ans.ok?'sustained':'overruled'}.webp" alt="${ans.ok?'Sustained':'Overruled'}">`}
-      <div class="explain" style="${PB(58,1218,966,1688)}">
+      <div class="explain" tabindex="0" role="region" aria-label="Answer and explanation" style="${PB(58,1218,966,1688)}">
         <h3 class="${ans.ok?'ok':'no'}">${ans.ok ? `Sustained! +<span class="n">${ans.gain}</span> XP${ans.coins ? ` · +<span class="n">${ans.coins}</span> ${COIN}` : ''}` : 'Overruled. Not quite.'}</h3>
-        ${ans.ok ? '' : '<p>Keep going—this rule will be easier to spot next time.</p>'}
-        ${ans.reopened ? `<p class="reopen"><img src="art/stamp_reopened.webp" alt="Case reopened"><span>Includes a +${COLD_BONUS} XP cold-case bonus.</span></p>` : ''}
-        <div class="ex-acts">${c.source && !ans.ok ? `<button class="rlink" data-act="read-rule" data-id="${c.id}">Review the rule</button>` : ''}${cardVideoButtonHTML(c)}${saveQButtonHTML()}${reportQButtonHTML()}</div>
         ${ans.ok ? '' : `<p><b>Correct answer:</b> ${esc(q.a)}</p>`}
         ${q.raw ? q.w : `<p>${esc(q.w)}</p>`}
+        <div class="ex-acts">${c.source && !ans.ok ? `<button class="rlink" data-act="read-rule" data-id="${c.id}">Review the rule</button>` : ''}${cardVideoButtonHTML(c)}${saveQButtonHTML()}${reportQButtonHTML()}</div>
         ${c.source ? `<p class="cite">Source: ${esc(c.source.cite)}</p>` : ''}
+        ${ans.reopened ? `<p class="reopen"><img src="art/stamp_reopened.webp" alt="Case reopened"><span>Includes a +${COLD_BONUS} XP cold-case bonus.</span></p>` : ''}
       </div>` : ''}`;
   if (typeof CharReact === 'object') CharReact.mount(back, c.id);   // test: a character that reacts instead of the picture (char-react.js)
   // Answers keep a readable size. One that doesn't fit is clipped with a "more" tag and opens the full-answer sheet.
@@ -4503,7 +4518,8 @@ function paintStudy(anim){
   if (ans) {
     const last = sess.i + 1 >= sessLen();
     const label = sess.pendingLevel ? (sess.pendingLevel.mastered ? ICO('mastered') + ' CLAIM MASTERY' : ICO('star') + ' LEVEL UP!') : last ? 'SEE RESULTS →' : 'NEXT QUESTION →';
-    bh += `<button class="btn-big ${sess.pendingLevel?'gold':''}" data-act="next">${label}</button>`;
+    bh += `<div class="round-next"><button class="read-feedback" data-act="read-feedback" aria-label="Read full explanation and tools">${ICO('read')} Explain</button>
+      <button class="btn-big ${sess.pendingLevel?'gold':''}" data-act="next">${label}</button></div>`;
   }
   below.innerHTML = bh;
   const ex = back.querySelector('.explain');
@@ -4568,6 +4584,7 @@ function answer(v){
   const lvBefore = st.level;
   let gain = 0, coins = 0;
   S.stats.answered++; sess.results[sess.i] = ok;
+  if (typeof CaseReview === 'object') CaseReview.record(sess, v);
   Recall.record(sess.id, ok, !!sess.hint);
   if (!ok) Weak.logMiss(sess.id, sess.q.q, v, 'round', !!sess.hint);
   if (ok) {
@@ -5250,6 +5267,11 @@ function flipPackCard(card){
 }
 
 /* ---- results ---- */
+// Keep the score visible even if the optional review script failed to download.
+function roundSummary(title){
+  if (typeof CaseReview === 'object') return CaseReview.summary(sess, title);
+  return `<h1>${esc(title)}</h1><div class="score">${sess.results.filter(Boolean).length} / ${sess.results.length}</div>`;
+}
 /* Results keep the score and "drill these" in front: XP plus at most ONE reward chip, the most important one.
    Coins, quests and streaks still count; they show in the wallet, on Today and on the Quests sheet. */
 function resultsHeadlineChip(st, leveled){
@@ -5270,9 +5292,7 @@ function renderResults(){
   view = { name:'results' };
   app.innerHTML = `
     <div class="results">
-      <h1>SESSION ADJOURNED</h1>
-      <div class="score">${correct} / ${SESSION_LEN}</div>
-      <div class="sub">correct answers</div>
+      ${roundSummary('Session adjourned')}
       ${Weak.backOnTrack(sess) ? `<div class="sub">Back on track ✓</div>` : ''}
       <div class="rchips"><span class="chip">+${sess.xp} XP</span>${resultsHeadlineChip(st, leveled)}</div>
       ${typeof planResultsHTML === 'function' ? planResultsHTML(c.id) : ''}
@@ -5559,6 +5579,12 @@ document.addEventListener('click', e => {
     case 'quick': closeSheet(true); quickRound(); break;
     case 'answer': closeSheet(true); answer(t.dataset.v); break;
     case 'ans-sheet': answerSheet(t.dataset.v); break;
+    case 'read-feedback': {
+      if (!sess?.answered) break;
+      const note = document.querySelector('#back .explain');
+      if (note) openSheet(`<h3>Why this answer?</h3><div class="feedback-full"><p><b>${esc(sess.q.q)}</b></p>${note.innerHTML}</div><button class="sheet-cancel" data-act="sheet-close">Back to the round</button>`);
+      break;
+    }
     case 'hint': if (sess && !sess.answered && !sess.hint) { sess.hint = true; S.stats.hints = (S.stats.hints || 0) + 1; if (boosts().freeHints > 0) { boosts().freeHints--; sess.freeHint = true; } save(); paintStudy(); if (typeof CharReact === 'object') CharReact.fire('hint'); } break;
     case 'next': next(); break;
     case 'lu-close': { const ov = t.closest('.lu'); ov && ov._done(); break; }
@@ -5657,7 +5683,13 @@ probeArt().then(async () => {
   splashSet(85, 'Setting up your desk…');
   history.replaceState({}, '');
   showScreen('none');
-  requireLogin();   // guests play until their first round ends, then sign up; the welcome shows on first run
+  // A shared practice link doesn't mark first-run setup complete.
+  const params=new URLSearchParams(location.search);
+  const practice=typeof Archives==='object' && params.get('archives')==='1' ? 'archives' :
+    typeof Courtroom==='object' && params.get('shift')==='1' ? 'shifts' : null;
+  if (practice && !guestWallDue() && !ptWanted() && !document.getElementById('login-root')) {
+    nav.tab='study'; push(practice);
+  } else requireLogin();
   hideSplash();
 });
 window.addEventListener('cq-cloud', e => {

@@ -308,7 +308,7 @@ function startReview(it){
 }
 /* results: score, rewards, and each card's recall dots after the round. No pass or fail. */
 function reviewResults(){
-  const L = sess.lesson, total = L.queue.length, correct = sess.results.filter(Boolean).length;
+  const L = sess.lesson;
   if (S.today) S.today.reviewDone = true;
   save();
   view = { name:'results' };
@@ -317,9 +317,7 @@ function reviewResults(){
     <span class="rv-main"><b>${esc(c.name)}</b><small>${esc(Recall.dueText(id))}</small></span>${Recall.pips(id)}</div>` : ''; }).join('');
   app.innerHTML = `
     <div class="results lesson review">
-      <h1>REVIEW DONE</h1>
-      <div class="score">${correct} of ${total}</div>
-      <div class="sub">right · your recall dots are updated</div>
+      ${roundSummary('Review complete')}
       ${uniq.some(id => Weak.backOnTrack(sess, id)) ? `<div class="sub">Back on track ✓</div>` : ''}
       <div class="rchips"><span class="chip">+${sess.xp} XP</span>${sess.coins ? `<span class="chip coin">+${sess.coins} ${COIN}</span>` : ''}
         ${sess.packGiven ? `<span class="chip">${ICO('pack')} +1 DAILY PACK</span>` : ''}</div>
